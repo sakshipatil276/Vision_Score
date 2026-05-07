@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: selfie-score
+  datasource:
+    url: jdbc:mysql://localhost:3306/selfie_score_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+
+trustingsocial:
+  api:
+    endpoint: https://tv-staging-in.trustingsocial.com/api
+    access-key-id: ${ACCESS_KEY_ID}
+    access-key-secret: ${ACCESS_KEY_SECRET}
