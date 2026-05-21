@@ -60,8 +60,9 @@ curl --location 'http://localhost:8080/api/selfie-score/process' \
 ## 🛠️ Setup & Execution
 
 1. Update `src/main/resources/application.yaml` with your Trusting Social API credentials (`access-key-id` and `access-key-secret`).
-2. Run the application using Maven:
+2. This repository includes a local Maven JVM config at `.mvn/jvm.config` that forces Maven to use the Windows certificate store. This is required when your network intercepts HTTPS traffic with a corporate proxy or SSL inspection appliance.
+3. Run the application using Maven:
    ```bash
    ./mvnw spring-boot:run
    ```
-3. Use an API client (like Postman or cURL) to upload images and retrieve scores.
+4. Use an API client (like Postman or cURL) to upload images and retrieve scores.
