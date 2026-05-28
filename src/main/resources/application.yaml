@@ -4,16 +4,25 @@ server:
 spring:
   application:
     name: selfie-score
-  
+
   config:
     import:
       - optional:file:./secrets.properties
 
+  # Primary datasource — selfie_score_db
   datasource:
     url: jdbc:mysql://localhost:3306/selfie_score_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # Secondary datasource — live_picture_db
+  second-datasource:
+    url: jdbc:mysql://localhost:3306/live_picture_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: ${LIVE_PICTURE_DB_USERNAME}
+    password: ${LIVE_PICTURE_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
   jpa:
     hibernate:
       ddl-auto: update
@@ -24,6 +33,6 @@ spring:
 
 trustingsocial:
   api:
-    endpoint: https://tv-staging-in.trustingsocial.com/api
+    endpoint: ${STAGING_ENVIRONMENT_LINK}
     access-key-id: ${ACCESS_KEY_ID}
     access-key-secret: ${ACCESS_KEY_SECRET}

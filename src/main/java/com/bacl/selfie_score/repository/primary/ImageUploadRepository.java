@@ -1,6 +1,6 @@
-package com.bacl.selfie_score.repository;
+package com.bacl.selfie_score.repository.primary;
 
-import com.bacl.selfie_score.entity.ImageUploadLog;
+import com.bacl.selfie_score.entity.primary.ImageUploadLog;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
