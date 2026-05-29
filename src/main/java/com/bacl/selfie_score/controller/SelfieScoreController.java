@@ -2,6 +2,7 @@ package com.bacl.selfie_score.controller;
 
 import com.bacl.selfie_score.model.request.ImageUploadRequest;
 import com.bacl.selfie_score.model.response.SelfieScoreResponse;
+import com.bacl.selfie_score.service.LivePictureExtractService;
 import com.bacl.selfie_score.service.TrustingSocialApiClient;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import java.util.Map;
 public class SelfieScoreController {
 
     private final TrustingSocialApiClient trustingSocialApiClient;
+    private final LivePictureExtractService livePictureExtractService;
 
     // -------------------------------------------------------------------------
     // Step-by-step endpoints (kept for backward compatibility)
@@ -150,6 +152,21 @@ public class SelfieScoreController {
             return ResponseEntity.ok(result);
         } catch (Exception e) {
             log.error("Error in combined upload-and-score (base64)", e);
+            return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Extract PENDING live picture records
+    // -------------------------------------------------------------------------
+
+    @PostMapping("/extract-pending")
+    public ResponseEntity<?> extractPendingRecords() {
+        try {
+            int count = livePictureExtractService.extractPendingRecords();
+            return ResponseEntity.ok("Extracted and saved " + count + " record(s) to live_picture_extract.");
+        } catch (Exception e) {
+            log.error("Error extracting pending live picture records", e);
             return ResponseEntity.internalServerError().body("Error: " + e.getMessage());
         }
     }

@@ -8,9 +8,9 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 
 @Entity
-@Table(name = "vision_score")
+@Table(name = "live_picture_extract")
 @Data
-public class VisionScoreLog {
+public class LivePictureExtract {
 
     private static final ZoneId            IST = ZoneId.of("Asia/Kolkata");
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
@@ -19,15 +19,20 @@ public class VisionScoreLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String imageId;
+    @Column(name = "uid")
+    private String uid;
 
-    @Column(columnDefinition = "TEXT")
-    private String requestBody;
+    @Column(name = "image_base64", columnDefinition = "LONGTEXT")
+    private String imageBase64;
 
-    private Integer responseCode;
+    @Column(name = "vision_score")
+    private String visionScore;
 
-    @Column(columnDefinition = "TEXT")
-    private String responseBody;
+    @Column(name = "status")
+    private String status;
+
+    @Column(name = "source_record_id")
+    private Long sourceRecordId;
 
     @Column(name = "created_at")
     private String createdAt;
