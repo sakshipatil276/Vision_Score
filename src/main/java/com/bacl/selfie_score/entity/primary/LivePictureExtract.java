@@ -26,7 +26,7 @@ public class LivePictureExtract {
     private String imageBase64;
 
     @Column(name = "vision_score")
-    private String visionScore;
+    private Integer visionScore;
 
     @Column(name = "status")
     private String status;
