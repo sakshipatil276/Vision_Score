@@ -46,7 +46,7 @@ springdoc:
 scheduler:
   live-picture:
     enabled: true               # set false to disable the scheduler entirely
-    cron: "0 */1 * * * *"       # every 1 minute; supports any Spring cron expression
+    cron: "*/15 * * * * *"       # every 15 seconds; supports any Spring cron expression
     batch-size: 10              # number of PENDING records processed per tick
     label: portrait             # label passed to the upload-and-score API
     api-base-url: http://localhost:8090  # base URL of this application

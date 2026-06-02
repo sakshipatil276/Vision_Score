@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public class LivePictureExtractService {
 
     private static final Pattern UID_PATTERN        = Pattern.compile("UID\\s*-\\s*(\\S+)");
-    private static final Pattern IMAGE_BASE64_PATTERN = Pattern.compile("Image Base64\\s*-\\s*(.+)");
+    private static final Pattern IMAGE_BASE64_PATTERN = Pattern.compile("Image Base64\\s*-\\s*(.*?)\"?$");
 
     private final LivePictureRecordRepository  livePictureRecordRepository;
     private final LivePictureExtractRepository livePictureExtractRepository;
@@ -34,23 +34,8 @@ public class LivePictureExtractService {
         int saved = 0;
         for (LivePictureRecord record : pendingRecords) {
             String responseJson = record.getResponseJson();
-            if (responseJson == null || responseJson.isBlank()) {
-                log.warn("Skipping record id={} — Response_JSON__c is empty", record.getId());
-                continue;
-            }
-
-            String uid         = extractUid(responseJson);
-            String imageBase64 = extractImageBase64(responseJson);
-
-            if (uid == null || imageBase64 == null) {
-                log.warn("Skipping record id={} — could not extract UID or Image Base64", record.getId());
-                continue;
-            }
-
-            if (livePictureExtractRepository.existsByUid(uid)) {
-                log.info("Skipping record id={} — UID {} already extracted", record.getId(), uid);
-                continue;
-            }
+            String uid          = (responseJson != null) ? extractUid(responseJson) : null;
+            String imageBase64  = (responseJson != null) ? extractImageBase64(responseJson) : null;
 
             LivePictureExtract extract = new LivePictureExtract();
             extract.setUid(uid);

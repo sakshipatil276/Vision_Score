@@ -34,21 +34,11 @@ public class LivePictureExtract {
     @Column(name = "source_record_id")
     private Long sourceRecordId;
 
-    @Column(name = "created_at")
-    private String createdAt;
-
-    @Column(name = "modified_at")
-    private String modifiedAt;
+    @Column(name = "data_extraction_at")
+    private String dataExtractionAt;
 
     @PrePersist
     public void prePersist() {
-        String now = ZonedDateTime.now(IST).format(FMT);
-        if (createdAt == null)  createdAt  = now;
-        if (modifiedAt == null) modifiedAt = now;
-    }
-
-    @PreUpdate
-    public void preUpdate() {
-        modifiedAt = ZonedDateTime.now(IST).format(FMT);
+        if (dataExtractionAt == null) dataExtractionAt = ZonedDateTime.now(IST).format(FMT);
     }
 }
