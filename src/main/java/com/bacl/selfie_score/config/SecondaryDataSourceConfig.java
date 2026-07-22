@@ -24,19 +24,19 @@ import java.util.Properties;
 )
 public class SecondaryDataSourceConfig {
 
-    @Value("${spring.second-datasource.url}")
+    @Value("${spring.live-pic-datasource.url}")
     private String url;
 
-    @Value("${spring.second-datasource.username}")
+    @Value("${spring.live-pic-datasource.username}")
     private String username;
 
-    @Value("${spring.second-datasource.password}")
+    @Value("${spring.live-pic-datasource.password}")
     private String password;
 
-    @Value("${spring.second-datasource.driver-class-name}")
+    @Value("${spring.live-pic-datasource.driver-class-name}")
     private String driverClassName;
 
-    @Bean(name = "secondaryDataSource")
+    @Bean(name = "livePicDataSource")
     public DataSource secondaryDataSource() {
         DriverManagerDataSource ds = new DriverManagerDataSource();
         ds.setUrl(url);
@@ -48,7 +48,7 @@ public class SecondaryDataSourceConfig {
 
     @Bean(name = "secondaryEntityManagerFactory")
     public LocalContainerEntityManagerFactoryBean secondaryEntityManagerFactory(
-            @Qualifier("secondaryDataSource") DataSource dataSource) {
+            @Qualifier("livePicDataSource") DataSource dataSource) {
         LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(dataSource);
         factory.setPackagesToScan("com.bacl.selfie_score.entity.secondary");

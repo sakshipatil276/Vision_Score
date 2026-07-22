@@ -1,0 +1,65 @@
+server:
+  port: ${SERVER_PORT}
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: selfie-score
+
+  # Primary datasource — selfie_score_db
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:3306/${DB_NAME}?useSSL=false&serverTimezone=Asia/Kolkata&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # Secondary datasource — quntafic database
+  live-pic-datasource:
+    url: jdbc:mysql://${DB_HOST}:3306/${QBS_DB_NAME}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: ${QBS_DB_USERNAME}
+    password: ${QBS_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+
+trustingsocial:
+  api:
+    endpoint: ${TRUSTING_SOCIAL_ENDPOINT}
+    image-id-api-subdomain: "/v1/images"             #${IMAGE_ID_API_SUBDOMAIN}
+    selfie-score-api-subdomain: "/v1/vision_score"            #${SELFIE_SCORE_API_SUBDOMAIN}
+    access-key-id: ${TS_ACCESS_KEY_ID}
+    access-key-secret: ${TS_ACCESS_KEY_SECRET}
+
+springdoc:
+  api-docs:
+    enabled: false
+
+logging:
+  file:
+    name: ${LOGS_FOLDER_PATH:logs}/app.log
+
+scheduler:
+  zoop-live-picture:
+    enabled: false               # set false to disable the scheduler entirely
+    cron: "*/5 * * * * *"       # every 5 seconds; supports any Spring cron expression
+    batch-size: ${QBS_LIVE_PIC_PULL_SIZE}              # number of PENDING records processed per tick
+    label: portrait             # label passed to the upload-and-score API
+    api-base-url: http://localhost:8090  # base URL of this application
+    zoop-live-pic-query: ${QBS_ZOOP_QUERY}
+    hv-live-pic-query: ${QBS_HYPERVERGE_QUERY}
+  ts-image-id-api:
+    imageIdCronEnabled: true
+    cron: "*/5 * * * * *"      # every 5 seconds; supports any Spring cron expression
+    batch-size: ${LIVE_PIC_JSON_PROCESSING_SIZE}
+  ts-selfie-score-api:
+    selfieScoreCronEnabled: true
+    cron: "*/5 * * * * *"       # every 5 seconds; supports any Spring cron expression
+    batch-size: ${IMAGE_ID_PULL_SIZE}        #TO FETCH THE RECORDS FROM PRIMARY DB TO PUSH THE RECORDS TO
+

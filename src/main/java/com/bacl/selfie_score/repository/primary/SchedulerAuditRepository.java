@@ -1,9 +1,9 @@
 package com.bacl.selfie_score.repository.primary;
 
-import com.bacl.selfie_score.entity.primary.LivePictureScoreLog;
+import com.bacl.selfie_score.entity.primary.SchedulerAudit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface LivePictureScoreLogRepository extends JpaRepository<LivePictureScoreLog, Long> {
+public interface SchedulerAuditRepository extends JpaRepository<SchedulerAudit, Long> {
 }

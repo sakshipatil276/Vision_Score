@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <!-- Async wrapper for performance -->
+  <property name="LOG_DIR" value="logs"/>
+
+
+  <!-- Rolling File Appender: Daily + Size based rolling -->
+  <appender class="ch.qos.logback.classic.AsyncAppender" name="ASYNC_FILE">
+    <appender-ref ref="ROLLING_FILE"/>
+  </appender>
+  <appender class="ch.qos.logback.core.rolling.RollingFileAppender" name="ROLLING_FILE">
+    <encoder>
+      <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+
+    <file>${LOG_DIR}/application.log</file>
+
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <!-- Daily rollover and max 100MB per file -->
+      <cleanHistoryOnStart>true</cleanHistoryOnStart>
+      <fileNamePattern>${LOG_DIR}/application-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+      <maxFileSize>200MB</maxFileSize> <!-- keep logs for 90 days -->
+      <maxHistory>90</maxHistory> <!-- optional max total log size -->
+      <totalSizeCap>10GB</totalSizeCap> <!-- cleanup on startup -->
+    </rollingPolicy>
+  </appender>
+
+  <appender class="ch.qos.logback.core.rolling.RollingFileAppender" name="ERROR_FILE">
+    <encoder>
+      <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n%ex</pattern>
+    </encoder>
+
+    <file>${LOG_DIR}/error.log</file>
+
+    <filter class="ch.qos.logback.classic.filter.LevelFilter">
+      <level>ERROR</level>
+      <onMatch>ACCEPT</onMatch>
+      <onMismatch>DENY</onMismatch>
+    </filter>
+
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <cleanHistoryOnStart>true</cleanHistoryOnStart>
+      <fileNamePattern>${LOG_DIR}/error-%d{yyyy-MM-dd}.log.gz
+      </fileNamePattern> <!-- keep error logs for 90 days -->
+      <maxHistory>90</maxHistory>
+    </rollingPolicy>
+  </appender>
+
+  <appender class="ch.qos.logback.core.ConsoleAppender" name="STDOUT">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+
+  <!-- Root logger -->
+  <root level="INFO">
+    <appender-ref ref="STDOUT"/>
+    <appender-ref ref="ASYNC_FILE"/>
+    <appender-ref ref="ERROR_FILE"/>
+  </root>
+
+</configuration>
