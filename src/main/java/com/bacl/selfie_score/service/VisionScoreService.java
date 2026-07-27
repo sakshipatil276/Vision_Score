@@ -1,6 +1,7 @@
 package com.bacl.selfie_score.service;
 
 import com.bacl.selfie_score.dto.VisionScoreRequest;
+import com.bacl.selfie_score.exception.TrustVisionException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import java.security.MessageDigest;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -44,6 +46,9 @@ public class VisionScoreService {
 
     @Value("${trustvision.enable-encryption:true}")
     private boolean encryptionEnabled;
+    @Value("${trustvision.selfie-type}")
+    private String selfieType;
+
 
     /**
      * TrustVision AES encryption uses a 16-byte IV containing zero values.
@@ -52,7 +57,6 @@ public class VisionScoreService {
 
     /**
      * Main TrustVision Vision Score API flow.
-     *
      * Steps:
      * 1. Convert request object to JSON.
      * 2. Encrypt payload if enabled.
@@ -60,10 +64,20 @@ public class VisionScoreService {
      * 4. Send request.
      * 5. Decrypt response if required.
      */
-    public JsonNode processVisionScore(VisionScoreRequest request) {
+    public JsonNode processVisionScore(String base64) {
+        String transactionId = UUID.randomUUID().toString();
 
         try {
-            String requestJson = objectMapper.writeValueAsString(request);
+            log.info("Vision score processing started.");
+            Map<String, Object> requestPayload = Map.of(
+                    "images",
+                    List.of(
+                            Map.of("base64", base64)
+                    ),
+                    "selfie_type",
+                    selfieType
+            );
+            String requestJson = objectMapper.writeValueAsString(requestPayload);
 
             String apiPath = "/v1/vision_score";
 
@@ -94,6 +108,7 @@ public class VisionScoreService {
              * TIMESTAMP
              * CONTENT_MD5(optional)
              */
+            log.debug("Generating TrustVision request signature");
             StringBuilder signaturePayload = new StringBuilder();
 
             signaturePayload
@@ -119,9 +134,15 @@ public class VisionScoreService {
                     contentMD5
             );
 
-            String transactionId = UUID.randomUUID().toString();
             String requestId = UUID.randomUUID().toString();
             String requestId2 = UUID.randomUUID().toString();
+
+            log.info(
+                    "TrustVision API request initiated. TransactionId={}, RequestId={}, EncryptionEnabled={}",
+                    transactionId,
+                    requestId,
+                    encryptionEnabled
+            );
 
             headers.set("X-TV-Transaction", transactionId);
             headers.set("X-Request-ID", requestId);
@@ -132,36 +153,91 @@ public class VisionScoreService {
                     headers
             );
 
-            ResponseEntity<String> response;
+            ResponseEntity<String> response =
+                    callTrustVisionAPI(
+                            finalBody,
+                            headers,
+                            apiPath
+                    );
 
-            try {
 
-                response = restTemplate.exchange(
-                        baseUrl + apiPath,
-                        HttpMethod.POST,
-                        entity,
-                        String.class
-                );
+            log.info(
+                    "TrustVision API response received. TransactionId={}, StatusCode={}",
+                    transactionId,
+                    response.getStatusCode()
+            );
 
-            } catch (HttpStatusCodeException exception) {
 
-                response = ResponseEntity
-                        .status(exception.getStatusCode())
-                        .headers(exception.getResponseHeaders())
-                        .body(exception.getResponseBodyAsString());
-            }
-
-            return decryptTrustVisionResponse(
+            JsonNode result = decryptTrustVisionResponse(
                     response,
                     transactionId,
                     requestId,
                     requestId2
             );
 
+
+            if (result.has("errors")) {
+
+                String errorResponse =
+                        result.get("errors").toString();
+
+
+                log.error(
+                        "TrustVision business validation failed. TransactionId={}, Error={}",
+                        transactionId,
+                        errorResponse
+                );
+
+
+                throw new TrustVisionException(
+                        "TrustVision API validation failed",
+                        errorResponse
+                );
+            }
+            log.info(
+                    "Vision score processing completed successfully. TransactionId={}",
+                    transactionId
+            );
+            return result;
+
+        } catch (TrustVisionException exception) {
+            log.error(
+                    "TrustVision processing failed. TransactionId={}, Error={}",
+                    transactionId,
+                    exception.getMessage()
+            );
+            throw exception;
+        } catch (HttpStatusCodeException exception) {
+
+
+            String errorResponse =
+                    exception.getResponseBodyAsString();
+
+
+            log.error(
+                    "TrustVision HTTP error. StatusCode={}, ResponseBody={}",
+                    exception.getStatusCode(),
+                    exception.getResponseBodyAsString()
+            );
+
+
+
+            throw new TrustVisionException(
+                    "TrustVision API returned failure response",
+                    errorResponse,
+                    exception
+            );
         } catch (Exception exception) {
 
-            throw new RuntimeException(
-                    "TrustVision vision score API failed",
+
+            log.error(
+                    "Unexpected error while processing TrustVision vision score. TransactionId={}",
+                    transactionId,
+                    exception
+            );
+
+            throw new TrustVisionException(
+                    "Unable to process TrustVision vision score",
                     exception
             );
         }
@@ -334,8 +410,7 @@ public class VisionScoreService {
         /*
          * Return normal JSON response.
          */
-        if (encryptedHeader == null
-                || !"true".equalsIgnoreCase(encryptedHeader)) {
+        if (!"true".equalsIgnoreCase(encryptedHeader)) {
 
             return objectMapper.readTree(
                     response.getBody()
@@ -403,9 +478,23 @@ public class VisionScoreService {
                 StandardCharsets.UTF_8
         );
 
-        return objectMapper.readTree(
-                decryptedJson
-        );
+        try {
+
+            return objectMapper.readTree(
+                    decryptedJson
+            );
+
+        } catch (Exception exception) {
+
+            log.error(
+                    "Unable to parse TrustVision decrypted response"
+            );
+
+            throw new TrustVisionException(
+                    "Invalid TrustVision encrypted response",
+                    exception
+            );
+        }
     }
 
     /**
@@ -500,8 +589,8 @@ public class VisionScoreService {
 
         if (!expectedSignature.equals(serverSignature)) {
 
-            throw new RuntimeException(
-                    "TrustVision response signature mismatch"
+            throw new TrustVisionException(
+                    "TrustVision response signature validation failed"
             );
         }
     }
@@ -526,5 +615,42 @@ public class VisionScoreService {
         return value == null
                 ? ""
                 : value.trim();
+    }
+
+    private ResponseEntity<String> callTrustVisionAPI(
+            String body,
+            HttpHeaders headers,
+            String apiPath
+    ) {
+
+        try {
+
+            HttpEntity<String> entity =
+                    new HttpEntity<>(
+                            body,
+                            headers
+                    );
+
+
+            return restTemplate.exchange(
+                    baseUrl + apiPath,
+                    HttpMethod.POST,
+                    entity,
+                    String.class
+            );
+
+
+        } catch (HttpStatusCodeException exception) {
+
+            throw exception;
+
+
+        } catch (Exception exception) {
+
+            throw new TrustVisionException(
+                    "Unable to connect with TrustVision service",
+                    exception
+            );
+        }
     }
 }

@@ -19,11 +19,9 @@ public class VisionScoreController {
     public ResponseEntity<String> getVisionScore(
             @RequestBody VisionScoreRequest request
     ) {
-        JsonNode response =
-                visionScoreService.processVisionScore(request);
 
-        return ResponseEntity.ok(
-                response.toPrettyString()
-        );
+        JsonNode response = visionScoreService.processVisionScore(request.getBase64());
+
+        return ResponseEntity.ok(response.toPrettyString());
     }
 }

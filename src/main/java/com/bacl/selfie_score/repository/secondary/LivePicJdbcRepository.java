@@ -24,13 +24,14 @@ public class LivePicJdbcRepository {
     private final ObjectMapper objectMapper;
 
     private final TrustingSocialSelfieScoreAuditRepository tsAuditRepository;
-    @Qualifier("secondaryJdbcTemplate")
+
+//    @Qualifier("secondaryJdbcTemplate")
     private final JdbcTemplate jdbcTemplate;
 
-    @Value("${scheduler.zoop-live-picture.zoop-live-pic-query}")
+    @Value("${QBS_ZOOP_QUERY}")
     private String zoopLivePicQuery;
 
-    @Value("${scheduler.zoop-live-picture.hv-live-pic-query}")
+    @Value("${QBS_HYPERVERGE_QUERY}")
     private String hvLivePicQuery;
 
     @Value("${scheduler.zoop-live-picture.batch-size}")

@@ -121,126 +121,126 @@ public class TrustingSocialApiClient {
 
 
     //working
-    public void getImageId(TrustingSocialSelfieScoreAudit record) {
-
-        try {
-
-            Path filePath = Path.of(DEV_LOCAL_FILE_BASE_PATH + record.getLivePicPath());
-
-            // to store the live pic server content
-//            String fileContent = Files.readString(filePath);
+//    public void getImageId(TrustingSocialSelfieScoreAudit record) {
 //
-//            record.setLivePicServerFileJson(fileContent);
-
-            String livePicBase64 = extractLivePic(filePath);
-
-            if (livePicBase64 == null || livePicBase64.isBlank()) {
-
-                String errorMessage = "LivePic base64 not found in request JSON for UID: " + record.getUId();
-
-                record.setImageIdError(errorMessage);
-                record.setLivePicJsonProcessed("E");
-                record.setUpdatedAt(LocalDateTime.now());
-                record.setUpdatedBy(TS_UPDATED_BY);
-                tsSelfieScoreAuditRepository.save(record);
-
-                throw new IllegalStateException(errorMessage);
-            }
-
-            byte[] imageBytes = Base64.getDecoder().decode(livePicBase64);
-
-            String fileName = record.getUId() + ".jpg";
-
-            String urlPath = imageIdApiEndpoint;
-            String method = "POST";
-            String timestamp = rfc3339IST();
-
-            HttpHeaders headers = buildHeaders(
-                    method,
-                    urlPath,
-                    timestamp,
-                    MediaType.MULTIPART_FORM_DATA);
-
-            MultiValueMap<String, Object> body =
-                    new LinkedMultiValueMap<>();
-
-            body.add("file", new ByteArrayResource(imageBytes) {
-                @Override
-                public String getFilename() {
-                    return fileName;
-                }
-            });
-
-            body.add("label", "portrait");
-            body.add("metadata", "");
-
-            record.setImageIdRequestJson(
-                    "{ \"fileName\":\"" + fileName + "\",\"label\":\"portrait\" }");
-            record.setImageIdRequestAt(LocalDateTime.now());
-
-            String fullUrl = config.getEndpoint()+urlPath;//config.getEndpoint() + urlPath;
-
-            log.info("Calling Trusting Social Images API. uid={}", record.getUId());
-
-            ResponseEntity<String> response =
-                    restTemplate.postForEntity(
-                            fullUrl,
-                            new HttpEntity<>(body, headers),
-                            String.class);
-
-
-            String responseBody = response.getBody();
-
-            // Audit response
-            record.setImageIdResponseJson(responseBody);
-            record.setImageIdResponseAt(LocalDateTime.now());
-
-            JsonNode responseNode = objectMapper.readTree(responseBody);
-
-            String imageId =
-                    responseNode.path("data")
-                            .path("image_id")
-                            .asText(null);
-
-            record.setImageId(imageId);
-            record.setLivePicJsonProcessed("C");
-            record.setUpdatedAt(LocalDateTime.now());
-            record.setUpdatedBy(TS_UPDATED_BY);
-            record.setImageIdProcessed("P");
-
-            tsSelfieScoreAuditRepository.save(record);
-            log.info("Trusting Social Images API Successful. uid={}", record.getUId());
-
-        } catch (HttpStatusCodeException e) {
-
-            record.setImageIdError(e.getResponseBodyAsString());
-            record.setLivePicJsonProcessed("E");
-            record.setImageIdResponseAt(LocalDateTime.now());
-            record.setUpdatedAt(LocalDateTime.now());
-            record.setUpdatedBy(TS_UPDATED_BY);
-
-            tsSelfieScoreAuditRepository.save(record);
-
-            throw new RuntimeException(
-                    "Trusting Social Images API error ["
-                            + e.getStatusCode()
-                            + "] : "
-                            + e.getResponseBodyAsString(),
-                    e);
-
-        } catch (Exception e) {
-
-            record.setImageIdError(e.getMessage());
-            record.setLivePicJsonProcessed("E");
-            record.setImageIdResponseAt(LocalDateTime.now());
-            record.setUpdatedAt(LocalDateTime.now());
-            record.setUpdatedBy(TS_UPDATED_BY);
-
-            tsSelfieScoreAuditRepository.save(record);
-
-            throw new RuntimeException(e);
-        }
-    }
+//        try {
+//
+//            Path filePath = Path.of(DEV_LOCAL_FILE_BASE_PATH + record.getLivePicPath());
+//
+//            // to store the live pic server content
+////            String fileContent = Files.readString(filePath);
+////
+////            record.setLivePicServerFileJson(fileContent);
+//
+//            String livePicBase64 = extractLivePic(filePath);
+//
+//            if (livePicBase64 == null || livePicBase64.isBlank()) {
+//
+//                String errorMessage = "LivePic base64 not found in request JSON for UID: " + record.getUId();
+//
+//                record.setImageIdError(errorMessage);
+//                record.setLivePicJsonProcessed("E");
+//                record.setUpdatedAt(LocalDateTime.now());
+//                record.setUpdatedBy(TS_UPDATED_BY);
+//                tsSelfieScoreAuditRepository.save(record);
+//
+//                throw new IllegalStateException(errorMessage);
+//            }
+//
+//            byte[] imageBytes = Base64.getDecoder().decode(livePicBase64);
+//
+//            String fileName = record.getUId() + ".jpg";
+//
+//            String urlPath = imageIdApiEndpoint;
+//            String method = "POST";
+//            String timestamp = rfc3339IST();
+//
+//            HttpHeaders headers = buildHeaders(
+//                    method,
+//                    urlPath,
+//                    timestamp,
+//                    MediaType.MULTIPART_FORM_DATA);
+//
+//            MultiValueMap<String, Object> body =
+//                    new LinkedMultiValueMap<>();
+//
+//            body.add("file", new ByteArrayResource(imageBytes) {
+//                @Override
+//                public String getFilename() {
+//                    return fileName;
+//                }
+//            });
+//
+//            body.add("label", "portrait");
+//            body.add("metadata", "");
+//
+//            record.setImageIdRequestJson(
+//                    "{ \"fileName\":\"" + fileName + "\",\"label\":\"portrait\" }");
+//            record.setImageIdRequestAt(LocalDateTime.now());
+//
+//            String fullUrl = config.getEndpoint()+urlPath;//config.getEndpoint() + urlPath;
+//
+//            log.info("Calling Trusting Social Images API. uid={}", record.getUId());
+//
+//            ResponseEntity<String> response =
+//                    restTemplate.postForEntity(
+//                            fullUrl,
+//                            new HttpEntity<>(body, headers),
+//                            String.class);
+//
+//
+//            String responseBody = response.getBody();
+//
+//            // Audit response
+//            record.setImageIdResponseJson(responseBody);
+//            record.setImageIdResponseAt(LocalDateTime.now());
+//
+//            JsonNode responseNode = objectMapper.readTree(responseBody);
+//
+//            String imageId =
+//                    responseNode.path("data")
+//                            .path("image_id")
+//                            .asText(null);
+//
+//            record.setImageId(imageId);
+//            record.setLivePicJsonProcessed("C");
+//            record.setUpdatedAt(LocalDateTime.now());
+//            record.setUpdatedBy(TS_UPDATED_BY);
+//            record.setImageIdProcessed("P");
+//
+//            tsSelfieScoreAuditRepository.save(record);
+//            log.info("Trusting Social Images API Successful. uid={}", record.getUId());
+//
+//        } catch (HttpStatusCodeException e) {
+//
+//            record.setImageIdError(e.getResponseBodyAsString());
+//            record.setLivePicJsonProcessed("E");
+//            record.setImageIdResponseAt(LocalDateTime.now());
+//            record.setUpdatedAt(LocalDateTime.now());
+//            record.setUpdatedBy(TS_UPDATED_BY);
+//
+//            tsSelfieScoreAuditRepository.save(record);
+//
+//            throw new RuntimeException(
+//                    "Trusting Social Images API error ["
+//                            + e.getStatusCode()
+//                            + "] : "
+//                            + e.getResponseBodyAsString(),
+//                    e);
+//
+//        } catch (Exception e) {
+//
+//            record.setImageIdError(e.getMessage());
+//            record.setLivePicJsonProcessed("E");
+//            record.setImageIdResponseAt(LocalDateTime.now());
+//            record.setUpdatedAt(LocalDateTime.now());
+//            record.setUpdatedBy(TS_UPDATED_BY);
+//
+//            tsSelfieScoreAuditRepository.save(record);
+//
+//            throw new RuntimeException(e);
+//        }
+//    }
 
     private String extractLivePic(Path filePath) throws IOException {
 
@@ -287,119 +287,119 @@ public class TrustingSocialApiClient {
 //    }
 
 
-    public void getScoreByImageId(TrustingSocialSelfieScoreAudit processingRecord) {
-        try {
-            log.info("Selfie Score API Initiated...");
-            String imageId = processingRecord.getImageId();
-
-            if (imageId == null || imageId.isBlank()) {
-
-                String errorMessage = "ImageId is empty for UID : " + processingRecord.getUId();
-
-                processingRecord.setImageIdError(errorMessage);
-                processingRecord.setLivePicJsonProcessed("E");
-                processingRecord.setUpdatedAt(LocalDateTime.now());
-                processingRecord.setUpdatedBy(TS_SELFIE_API_UPDATED_BY);
-
-                tsSelfieScoreAuditRepository.save(processingRecord);
-
-                throw new IllegalStateException(errorMessage);
-            }
-
-            String urlPath = selfieApiEndpoint;
-            String method = "POST";
-            String timestamp = rfc3339IST();
-
-            HttpHeaders headers = buildHeaders(
-                    method,
-                    urlPath,
-                    timestamp,
-                    MediaType.APPLICATION_JSON);
-
-            Map<String, Object> requestBody = Map.of(
-                    "images",
-                    Collections.singletonList(
-                            Map.of("id", imageId)
-                    )
-            );
-
-// Store exact request JSON for audit
-            String requestJson = objectMapper.writeValueAsString(requestBody);
-
-            processingRecord.setVisionScoreRequestJson(requestJson);
-            processingRecord.setVisionScoreRequestAt(LocalDateTime.now());
-
-            String completeEndpoint = config.getEndpoint() + urlPath;
-
-            log.info("Calling Vision Score API. uid={}, imageId={}",
-                    processingRecord.getUId(), imageId);
-
-            ResponseEntity<String> response =
-                    restTemplate.postForEntity(
-                            completeEndpoint,
-                            new HttpEntity<>(requestBody, headers),
-                            String.class);
-
-            String responseBody = response.getBody();
-
-            // Audit Response
-            processingRecord.setVisionScoreResponseJson(responseBody);
-            processingRecord.setVisionScoreResponseAt(LocalDateTime.now());
-
-            JsonNode root = objectMapper.readTree(responseBody);
-
-            Double visionScore = root.path("data")
-                    .path("persona_attributes")
-                    .path("vision_score")
-                    .isMissingNode()
-                    ? null
-                    : root.path("data")
-                    .path("persona_attributes")
-                    .path("vision_score")
-                    .asDouble();
-
-            processingRecord.setVisionScore(visionScore);
-
-            processingRecord.setImageIdProcessed("C");
-            processingRecord.setUpdatedAt(LocalDateTime.now());
-            processingRecord.setUpdatedBy(TS_SELFIE_API_UPDATED_BY);
-
-            tsSelfieScoreAuditRepository.save(processingRecord);
-
-            log.info("Vision Score API completed. uid={}, score={}",
-                    processingRecord.getUId(), visionScore);
-
-        }
-        catch (HttpStatusCodeException ex) {
-
-            processingRecord.setVisionScoreError(ex.getResponseBodyAsString());
-            processingRecord.setImageIdProcessed("E");
-            processingRecord.setVisionScoreResponseAt(LocalDateTime.now());
-            processingRecord.setUpdatedBy(TS_SELFIE_API_UPDATED_BY);
-            processingRecord.setUpdatedAt(LocalDateTime.now());
-
-            tsSelfieScoreAuditRepository.save(processingRecord);
-
-            throw new RuntimeException(
-                    "Vision Score API error [" +
-                            ex.getStatusCode() +
-                            "] : " +
-                            ex.getResponseBodyAsString(),
-                    ex);
-        }
-        catch (Exception ex) {
-
-            processingRecord.setVisionScoreError(ex.getMessage());
-            processingRecord.setImageIdProcessed("E");
-            processingRecord.setVisionScoreResponseAt(LocalDateTime.now(IST));
-            processingRecord.setUpdatedBy("TS_SELFIE_SCORE_API");
-            processingRecord.setUpdatedAt(LocalDateTime.now(IST));
-
-            tsSelfieScoreAuditRepository.save(processingRecord);
-
-            throw new RuntimeException("Vision Score API error",ex);
-        }
-    }
+//    public void getScoreByImageId(TrustingSocialSelfieScoreAudit processingRecord) {
+//        try {
+//            log.info("Selfie Score API Initiated...");
+////            String imageId = processingRecord.getImageId();
+//
+////            if (imageId == null || imageId.isBlank()) {
+////
+////                String errorMessage = "ImageId is empty for UID : " + processingRecord.getUId();
+////
+////                processingRecord.setImageIdError(errorMessage);
+////                processingRecord.setLivePicJsonProcessed("E");
+////                processingRecord.setUpdatedAt(LocalDateTime.now());
+////                processingRecord.setUpdatedBy(TS_SELFIE_API_UPDATED_BY);
+////
+////                tsSelfieScoreAuditRepository.save(processingRecord);
+////
+////                throw new IllegalStateException(errorMessage);
+////            }
+//
+//            String urlPath = selfieApiEndpoint;
+//            String method = "POST";
+//            String timestamp = rfc3339IST();
+//
+//            HttpHeaders headers = buildHeaders(
+//                    method,
+//                    urlPath,
+//                    timestamp,
+//                    MediaType.APPLICATION_JSON);
+//
+//            Map<String, Object> requestBody = Map.of(
+//                    "images",
+//                    Collections.singletonList(
+//                            Map.of("id", imageId)
+//                    )
+//            );
+//
+//// Store exact request JSON for audit
+//            String requestJson = objectMapper.writeValueAsString(requestBody);
+//
+//            processingRecord.setVisionScoreRequestJson(requestJson);
+//            processingRecord.setVisionScoreRequestAt(LocalDateTime.now());
+//
+//            String completeEndpoint = config.getEndpoint() + urlPath;
+//
+//            log.info("Calling Vision Score API. uid={}, imageId={}",
+//                    processingRecord.getUId(), imageId);
+//
+//            ResponseEntity<String> response =
+//                    restTemplate.postForEntity(
+//                            completeEndpoint,
+//                            new HttpEntity<>(requestBody, headers),
+//                            String.class);
+//
+//            String responseBody = response.getBody();
+//
+//            // Audit Response
+//            processingRecord.setVisionScoreResponseJson(responseBody);
+//            processingRecord.setVisionScoreResponseAt(LocalDateTime.now());
+//
+//            JsonNode root = objectMapper.readTree(responseBody);
+//
+//            Double visionScore = root.path("data")
+//                    .path("persona_attributes")
+//                    .path("vision_score")
+//                    .isMissingNode()
+//                    ? null
+//                    : root.path("data")
+//                    .path("persona_attributes")
+//                    .path("vision_score")
+//                    .asDouble();
+//
+//            processingRecord.setVisionScore(visionScore);
+//
+//            processingRecord.setImageIdProcessed("C");
+//            processingRecord.setUpdatedAt(LocalDateTime.now());
+//            processingRecord.setUpdatedBy(TS_SELFIE_API_UPDATED_BY);
+//
+//            tsSelfieScoreAuditRepository.save(processingRecord);
+//
+//            log.info("Vision Score API completed. uid={}, score={}",
+//                    processingRecord.getUId(), visionScore);
+//
+//        }
+//        catch (HttpStatusCodeException ex) {
+//
+//            processingRecord.setVisionScoreError(ex.getResponseBodyAsString());
+//            processingRecord.setImageIdProcessed("E");
+//            processingRecord.setVisionScoreResponseAt(LocalDateTime.now());
+//            processingRecord.setUpdatedBy(TS_SELFIE_API_UPDATED_BY);
+//            processingRecord.setUpdatedAt(LocalDateTime.now());
+//
+//            tsSelfieScoreAuditRepository.save(processingRecord);
+//
+//            throw new RuntimeException(
+//                    "Vision Score API error [" +
+//                            ex.getStatusCode() +
+//                            "] : " +
+//                            ex.getResponseBodyAsString(),
+//                    ex);
+//        }
+//        catch (Exception ex) {
+//
+//            processingRecord.setVisionScoreError(ex.getMessage());
+//            processingRecord.setImageIdProcessed("E");
+//            processingRecord.setVisionScoreResponseAt(LocalDateTime.now(IST));
+//            processingRecord.setUpdatedBy("TS_SELFIE_SCORE_API");
+//            processingRecord.setUpdatedAt(LocalDateTime.now(IST));
+//
+//            tsSelfieScoreAuditRepository.save(processingRecord);
+//
+//            throw new RuntimeException("Vision Score API error",ex);
+//        }
+//    }
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------

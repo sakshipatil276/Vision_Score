@@ -2,15 +2,18 @@ package com.bacl.selfie_score.scheduler;
 
 import com.bacl.selfie_score.entity.primary.TrustingSocialSelfieScoreAudit;
 import com.bacl.selfie_score.enums.LivePicVendorEnum;
+import com.bacl.selfie_score.exception.TrustVisionException;
 import com.bacl.selfie_score.repository.primary.TrustingSocialSelfieScoreAuditRepository;
 import com.bacl.selfie_score.repository.secondary.LivePicJdbcRepository;
 import com.bacl.selfie_score.service.TrustingSocialApiClient;
+import com.bacl.selfie_score.service.VisionScoreService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
@@ -25,6 +28,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,11 +38,12 @@ public class LivePictureScoreScheduler {
 
     private static final ZoneId            IST = ZoneId.of("Asia/Kolkata");
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
-
-    @Value("${scheduler.zoop-live-picture.enabled:false}")
+    private static final DateTimeFormatter DB_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSSSSS");
+    @Value("true")
     private boolean enabled;
 
-    @Value("${scheduler.ts-image-id-api.imageIdCronEnabled}")
+    @Value("true")
     private boolean isImageIdCronEnabled;
 
     @Value("${scheduler.ts-selfie-score-api.selfieScoreCronEnabled}")
@@ -52,6 +57,8 @@ public class LivePictureScoreScheduler {
 
     @Value("${scheduler.zoop-live-picture.api-base-url:http://localhost:8090}")
     private String apiBaseUrl;
+    @Value("${trustvision.selfie-type}")
+    private String selfieType;
 
     private static final String UPLOAD_AND_SCORE_PATH = "/api/selfie-score/upload-and-score/base64";
 
@@ -63,6 +70,7 @@ public class LivePictureScoreScheduler {
 
     private static final String LIVE_PICTURE_SCHEDULAR = "LIVE_PICTURE_SCHEDULER";
 
+    private final VisionScoreService visionScoreService;
 
     @Autowired
     private DataSource dataSource;
@@ -75,10 +83,11 @@ public class LivePictureScoreScheduler {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public LivePictureScoreScheduler(TrustingSocialSelfieScoreAuditRepository trustingSocialSelfieScoreAuditRepository, TrustingSocialSelfieScoreAuditRepository tsSelfieScoreAuditRepository, LivePicJdbcRepository livePicJdbcRepository,
-                                     TrustingSocialApiClient trustingSocialApiClient) {
+                                     TrustingSocialApiClient trustingSocialApiClient,VisionScoreService visionScoreService) {
         this.tsSelfieScoreAuditRepository = tsSelfieScoreAuditRepository;
         this.livePicJdbcRepository = livePicJdbcRepository;
         this.trustingSocialApiClient = trustingSocialApiClient;
+        this.visionScoreService=visionScoreService;
     }
 
     @PostConstruct
@@ -107,7 +116,7 @@ public class LivePictureScoreScheduler {
 //        }
 //    }
 
-    @Scheduled(cron = "${scheduler.zoop-live-picture.cron}")
+    @Scheduled(cron = "0 */1 * * * *")
     public void processNextBatch() throws IOException {
 
         if (!enabled) {
@@ -166,10 +175,8 @@ public class LivePictureScoreScheduler {
             String relativePath = root.path("zoop_resp_json_path").asText();
             String createdDateStr = root.path("created_date").asText();
 
-            LocalDateTime livePicCompletedDate = LocalDateTime.parse(
-                    createdDateStr,
-                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-            );
+            LocalDateTime livePicCompletedDate =
+                    LocalDateTime.parse(createdDateStr, DB_FORMATTER);
 
             tsAudit.setCreatedAt(LocalDateTime.now());
             tsAudit.setCreatedBy(LIVE_PICTURE_SCHEDULAR);
@@ -239,7 +246,7 @@ public class LivePictureScoreScheduler {
         String fileContent = Files.readString(filePath);
 
         Matcher matcher = REQUEST_PATTERN.matcher(fileContent);
-
+        System.out.println("matcher"+matcher);
         if (!matcher.find()) {
             return null;
         }
@@ -249,7 +256,7 @@ public class LivePictureScoreScheduler {
         return requestNode.path("livepic").asText(null);
     }
 
-    @Scheduled(cron = "${scheduler.ts-image-id-api.cron}")
+    @Scheduled(cron = "0 */1 * * * *")
     private void tsApiCallToGetImageId() {
 
         if (!isImageIdCronEnabled) {
@@ -269,11 +276,11 @@ public class LivePictureScoreScheduler {
 
             log.info("Record: {}", record);
             try {
-                trustingSocialApiClient.getImageId(record);
+//                trustingSocialApiClient.getImageId(record);
             } catch (Exception e) {
                 log.error("Image Id generation failed processing uid={}", record.getUId(), e);
 //                record.setImageIdStatus("FAILED");
-                record.setImageIdError(e.getMessage());
+//                record.setImageIdError(e.getMessage());
             }
         }
 
@@ -346,34 +353,172 @@ public class LivePictureScoreScheduler {
 //        }
     }
 
-    @Scheduled(cron = "${scheduler.ts-selfie-score-api.cron}")
-    private void tsApiCallToGetSelfieScore(){
+//    @Scheduled(cron = "${scheduler.ts-selfie-score-api.cron}")
+//    private void tsApiCallToGetSelfieScore(){
+//
+//        if (!isSelfieScoreCronEnabled) {
+//            log.debug("Selfie score cron Scheduler disabled, skipping");
+//            return;
+//        }
+//
+//        List<TrustingSocialSelfieScoreAudit> tsScorePendingRecords = tsSelfieScoreAuditRepository.findImageIdPendingRecords("P", batchSize);
+//
+//
+//        if (tsScorePendingRecords.isEmpty()) {
+//            log.info("No pending records found.");
+//            return;
+//        }
+//
+//        for (TrustingSocialSelfieScoreAudit record : tsScorePendingRecords) {
+//
+//            log.info("Record: {}", record);
+//            try {
+//                trustingSocialApiClient.getScoreByImageId(record);
+//            } catch (Exception e) {
+//                log.error("Image Id generation failed processing uid={}", record.getUId(), e);
+////                record.setImageIdStatus("FAILED");
+////                record.setImageIdError(e.getMessage());
+//            }
+//        }
+//
+//    }
 
+
+    @Scheduled(cron = "0 */1 * * * *")
+    private void schedularForTheVisionScore() {
         if (!isSelfieScoreCronEnabled) {
             log.debug("Selfie score cron Scheduler disabled, skipping");
             return;
         }
+        List<TrustingSocialSelfieScoreAudit> records = tsSelfieScoreAuditRepository.findVisionScorePendingRecords(batchSize);
+        if (records.isEmpty()) {
+            log.info("No pending records found for the finding the vision score.");
+            return;
+        }
+        records.forEach(this::processVisionScoreRecord);
+    }
 
-        List<TrustingSocialSelfieScoreAudit> tsScorePendingRecords = tsSelfieScoreAuditRepository.findImageIdPendingRecords("P", batchSize);
+   private void processVisionScoreRecord(TrustingSocialSelfieScoreAudit record) {
+       String requestJson = "{}";
+       String uid = record.getUId();
+       try {
+        String relativePath = record.getLivePicPath();
 
-
-        if (tsScorePendingRecords.isEmpty()) {
-            log.info("No pending records found.");
+        if (relativePath == null || relativePath.isBlank()) {
+            log.warn("Live pic path is empty for uid={}", uid);
+            updateVisionScoreFailure(record, "Live pic path is empty", null,requestJson);
             return;
         }
 
-        for (TrustingSocialSelfieScoreAudit record : tsScorePendingRecords) {
+//        Path filePath = Path.of(DEV_BASE_PATH + relativePath);
+        Path filePath = Path.of(relativePath);
+//        Path filePath = Path.of("D:\\LivePic\\26030013745_C-lndt_3de38a69c906463b82c9de0f2494222f-SFDC-1773032818245.json");
 
-            log.info("Record: {}", record);
-            try {
-                trustingSocialApiClient.getScoreByImageId(record);
-            } catch (Exception e) {
-                log.error("Image Id generation failed processing uid={}", record.getUId(), e);
-//                record.setImageIdStatus("FAILED");
-                record.setImageIdError(e.getMessage());
-            }
+        if (!Files.exists(filePath)) {
+            log.warn("Json file not found for uid={}", uid);
+            updateVisionScoreFailure(record, "Json file not found", null,requestJson);
+            return;
         }
 
+        String livePicBase64 = extractLivePic(filePath);
+        if (livePicBase64 == null || livePicBase64.isBlank()) {
+            log.warn("Live picture data missing in JSON file for uid={}, path={}",
+                    uid,
+                    relativePath);
+            updateVisionScoreFailure(record, "Live picture not found in json", null,requestJson);
+            return;
+        }
+        Map<String, Object> requestPayload = Map.of(
+                "images",
+                List.of(
+                        Map.of("base64", livePicBase64)
+                ),
+                "selfie_type",
+                selfieType
+        );
+        requestJson = objectMapper.writeValueAsString(requestPayload);
+
+        JsonNode response = visionScoreService.processVisionScore(livePicBase64);
+
+        updateVisionScoreSuccess(record, response, requestJson);
+
+    } catch (TrustVisionException ex) {
+           log.error("Vision score service failed for uid={}, errorMessage={}",
+                   uid,
+                   ex.getMessage(),
+                   ex);
+           updateVisionScoreFailure(
+                record,
+                ex.getMessage(),
+                ex.getErrorResponse(),
+                requestJson
+        );
+
+    } catch (Exception ex) {
+           log.error("Unexpected error while processing vision score for uid={}",
+                   uid,
+                   ex);
+        updateVisionScoreFailure(
+                record,
+                ex.getMessage(),
+                null,
+                requestJson
+        );
+    }
+   }
+
+    private void incrementRetryCount(TrustingSocialSelfieScoreAudit record) {
+        Integer retryCount = record.getVisionScoreRetryCount();
+        record.setVisionScoreRetryCount(
+                retryCount == null
+                        ? 1
+                        : retryCount + 1
+        );
+    }
+
+    private void updateVisionScoreSuccess(TrustingSocialSelfieScoreAudit record, JsonNode response,String requestJson) {
+        incrementRetryCount(record);
+        record.setLivePicJsonProcessed("C");
+        record.setVisionScoreRequestJson(requestJson);
+        record.setVisionScoreRequestAt(LocalDateTime.now());
+        record.setVisionScoreResponseJson(
+                response.toString()
+        );
+        record.setVisionScoreResponseAt(
+                LocalDateTime.now()
+        );
+        JsonNode score =
+                response.path("data")
+                        .path("persona_attributes")
+                        .path("vision_score");
+        if (!score.isMissingNode()) {
+            record.setVisionScore(
+                    score.asDouble()
+            );
+        }
+        tsSelfieScoreAuditRepository.save(record);
+    }
+
+    private void updateVisionScoreFailure(TrustingSocialSelfieScoreAudit record, String errorMessage,
+                                          String errorResponse,String requestJson
+    ) {
+        incrementRetryCount(record);
+        record.setLivePicJsonProcessed("E");
+        record.setVisionScoreRequestJson(requestJson);
+        record.setVisionScoreRequestAt(LocalDateTime.now());
+        record.setVisionScoreError(
+                errorMessage
+        );
+        if(errorResponse != null) {
+            record.setVisionScoreResponseJson(
+                    errorResponse
+            );
+        }
+
+        record.setVisionScoreResponseAt(
+                LocalDateTime.now()
+        );
+        tsSelfieScoreAuditRepository.save(record);
     }
 
     private Integer parseVisionScore(String responseBody) {
@@ -406,4 +551,6 @@ public class LivePictureScoreScheduler {
     private String now() {
         return ZonedDateTime.now(IST).format(FMT);
     }
+
+
 }

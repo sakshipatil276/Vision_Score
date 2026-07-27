@@ -28,15 +28,14 @@ public interface TrustingSocialSelfieScoreAuditRepository
             @Param("limit") int limit);
 
     @Query(value = """
-            SELECT *
-            FROM trusting_social_selfie_score_audit
-            WHERE image_id_processed = :status
-              AND image_id IS NOT NULL
-            ORDER BY id ASC
-            LIMIT :limit
-            """, nativeQuery = true)
-    List<TrustingSocialSelfieScoreAudit> findImageIdPendingRecords(
-            @Param("status") String status,
-            @Param("limit") int limit);
-
+        SELECT *
+        FROM trusting_social_selfie_score_audit
+        WHERE live_pic_json_processed IN ('P', 'E')
+          AND (vision_score_retry_count IS NULL OR vision_score_retry_count < 3)
+        ORDER BY id ASC
+        LIMIT :limit
+        """, nativeQuery = true)
+    List<TrustingSocialSelfieScoreAudit> findVisionScorePendingRecords(
+            @Param("limit") int limit
+    );
     Optional<TrustingSocialSelfieScoreAudit> findTopByLivePicVendorEnumOrderByLivePicCompletedIdDesc(LivePicVendorEnum livePicVendorEnum);}
