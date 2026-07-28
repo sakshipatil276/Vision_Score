@@ -5,7 +5,5 @@ import java.util.List;
 
 @Data
 public class VisionScoreRequest {
-
-
         private String base64;
 }

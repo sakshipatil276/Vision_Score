@@ -1082,3 +1082,40 @@ com.bacl.selfie_score.exception.TrustVisionException: TrustVision API validation
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 2026-07-27 12:31:01 [scheduling-1] ERROR c.b.s.s.LivePictureScoreScheduler - ex.getErrorResponse()[{"code":"invalid_parameter_exception","detail":{"field":"file"},"message":"invalid param error"}]
+2026-07-28 10:48:21 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Web server failed to start. Port 8090 was already in use.
+
+Action:
+
+Identify and stop the process that's listening on port 8090 or configure this application to listen on another port.
+
+2026-07-28 11:21:02 [scheduling-1] ERROR c.b.s.service.VisionScoreService - TrustVision business validation failed. TransactionId=6534b5da-a0ee-42b6-93b4-b0fff1b7b593, Error=[{"code":"invalid_image_format_exception","message":"invalid image type error"}]
+2026-07-28 11:21:02 [scheduling-1] ERROR c.b.s.service.VisionScoreService - TrustVision processing failed. TransactionId=6534b5da-a0ee-42b6-93b4-b0fff1b7b593, Error=TrustVision API validation failed
+2026-07-28 11:21:02 [scheduling-1] ERROR c.b.s.s.LivePictureScoreScheduler - Vision score service failed for uid=26030013745_C, errorMessage=TrustVision API validation failed
+com.bacl.selfie_score.exception.TrustVisionException: TrustVision API validation failed
+	at com.bacl.selfie_score.service.VisionScoreService.processVisionScore(VisionScoreService.java:192)
+	at com.bacl.selfie_score.scheduler.LivePictureScoreScheduler.processVisionScoreRecord(LivePictureScoreScheduler.java:262)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at com.bacl.selfie_score.scheduler.LivePictureScoreScheduler.schedularForTheVisionScore(LivePictureScoreScheduler.java:219)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.scheduling.support.ScheduledMethodRunnable.runInternal(ScheduledMethodRunnable.java:128)
+	at org.springframework.scheduling.support.ScheduledMethodRunnable.lambda$run$1(ScheduledMethodRunnable.java:122)
+	at io.micrometer.observation.Observation.observe(Observation.java:569)
+	at org.springframework.scheduling.support.ScheduledMethodRunnable.run(ScheduledMethodRunnable.java:122)
+	at org.springframework.scheduling.config.Task$OutcomeTrackingRunnable.run(Task.java:88)
+	at org.springframework.scheduling.support.DelegatingErrorHandlingRunnable.run(DelegatingErrorHandlingRunnable.java:54)
+	at org.springframework.scheduling.concurrent.ReschedulingRunnable.run(ReschedulingRunnable.java:94)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)

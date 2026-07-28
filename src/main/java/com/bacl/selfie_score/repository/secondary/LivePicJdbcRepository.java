@@ -37,20 +37,27 @@ public class LivePicJdbcRepository {
     @Value("${scheduler.zoop-live-picture.batch-size}")
     private Integer batchSize;
 
+    @Value("${static_id_for_qbs_fetch_record_for_zoop}")
+    private Integer qbsIdZoop;
+
+    @Value("${static_id_for_qbs_fetch_record_for_hyperverge}")
+    private Integer qbsIdHyperverge;
 
     public List<String> fetchNextZoopLivePicBatch() {
         Optional<TrustingSocialSelfieScoreAudit> lastRecord =
                 tsAuditRepository.findTopByLivePicVendorEnumOrderByLivePicCompletedIdDesc(
                         LivePicVendorEnum.ZOOP);
 
-//        if (lastRecord.isEmpty()) {
-//            log.error("No previous ZOOP record found in table. Skipping scheduler.");
-//            return Collections.emptyList();
-//        }
+        Long livePicCompletedId;
 
-//        Long livePicCompletedId = lastRecord.get().getLivePicCompletedId();
+        if (lastRecord.isPresent()) {
+            livePicCompletedId = lastRecord.get().getLivePicCompletedId();
+        } else {
+            livePicCompletedId = qbsIdZoop.longValue();
+        }
+        log.info("livePicCompletedId "+livePicCompletedId);
 
-        return fetchRecords(zoopLivePicQuery, 0l, batchSize);
+        return fetchRecords(zoopLivePicQuery, livePicCompletedId, batchSize);
     }
 
     public List<String> fetchNextHypervergeLivePicBatch() {
@@ -58,14 +65,15 @@ public class LivePicJdbcRepository {
                 tsAuditRepository.findTopByLivePicVendorEnumOrderByLivePicCompletedIdDesc(
                         LivePicVendorEnum.HYPERVERGE);
 
-//        if (lastRecord.isEmpty()) {
-//            log.error("No previous Hyperverge record found in table. Skipping scheduler.");
-//            return Collections.emptyList();
-//        }
+        Long livePicCompletedId;
 
-//        Long livePicCompletedId = lastRecord.get().getLivePicCompletedId();
-
-        return fetchRecords(hvLivePicQuery, 0l, batchSize);
+        if (lastRecord.isPresent()) {
+            livePicCompletedId = lastRecord.get().getLivePicCompletedId();
+        } else {
+            livePicCompletedId = qbsIdHyperverge.longValue();
+        }
+        log.info("livePicCompletedId "+livePicCompletedId);
+        return fetchRecords(hvLivePicQuery, livePicCompletedId, batchSize);
     }
 
     private List<String> fetchRecords(String sqlQuery, Long livePicCompletedId, Integer batchSize) {

@@ -1,6 +1,5 @@
 package com.bacl.selfie_score.service;
 
-import com.bacl.selfie_score.dto.VisionScoreRequest;
 import com.bacl.selfie_score.exception.TrustVisionException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,6 +48,9 @@ public class VisionScoreService {
     @Value("${trustvision.selfie-type}")
     private String selfieType;
 
+    @Value("${SELFIE_SCORE_API_SUBDOMAIN}")
+    private String apiPath;
+
 
     /**
      * TrustVision AES encryption uses a 16-byte IV containing zero values.
@@ -78,8 +80,7 @@ public class VisionScoreService {
                     selfieType
             );
             String requestJson = objectMapper.writeValueAsString(requestPayload);
-
-            String apiPath = "/v1/vision_score";
+//            String apiPath = "/v1/vision_score";
 
             String finalBody = requestJson;
             String contentMD5 = "";
@@ -175,7 +176,6 @@ public class VisionScoreService {
                     requestId2
             );
 
-
             if (result.has("errors")) {
 
                 String errorResponse =
@@ -209,10 +209,8 @@ public class VisionScoreService {
             throw exception;
         } catch (HttpStatusCodeException exception) {
 
-
             String errorResponse =
                     exception.getResponseBodyAsString();
-
 
             log.error(
                     "TrustVision HTTP error. StatusCode={}, ResponseBody={}",
@@ -220,15 +218,12 @@ public class VisionScoreService {
                     exception.getResponseBodyAsString()
             );
 
-
-
             throw new TrustVisionException(
                     "TrustVision API returned failure response",
                     errorResponse,
                     exception
             );
         } catch (Exception exception) {
-
 
             log.error(
                     "Unexpected error while processing TrustVision vision score. TransactionId={}",
