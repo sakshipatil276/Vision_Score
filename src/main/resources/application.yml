@@ -34,8 +34,7 @@ trustingsocial:
     endpoint: ${TRUSTING_SOCIAL_ENDPOINT}
     image-id-api-subdomain: "/v1/images"             #${IMAGE_ID_API_SUBDOMAIN}
     selfie-score-api-subdomain: "/v1/vision_score"            #${SELFIE_SCORE_API_SUBDOMAIN}
-    access-key-id: ${TS_ACCESS_KEY_ID}
-    access-key-secret: ${TS_ACCESS_KEY_SECRET}
+
 
 springdoc:
   api-docs:

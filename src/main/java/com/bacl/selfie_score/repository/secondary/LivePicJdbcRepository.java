@@ -55,7 +55,6 @@ public class LivePicJdbcRepository {
         } else {
             livePicCompletedId = qbsIdZoop.longValue();
         }
-        log.info("livePicCompletedId "+livePicCompletedId);
 
         return fetchRecords(zoopLivePicQuery, livePicCompletedId, batchSize);
     }
@@ -72,7 +71,6 @@ public class LivePicJdbcRepository {
         } else {
             livePicCompletedId = qbsIdHyperverge.longValue();
         }
-        log.info("livePicCompletedId "+livePicCompletedId);
         return fetchRecords(hvLivePicQuery, livePicCompletedId, batchSize);
     }
 

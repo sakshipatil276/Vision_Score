@@ -1,3 +1,3 @@
 spring:
   config:
-    import: "file:///D:/BACL/Vision_Selfie_Score/application-dev.properties"
+    import: optional:file:/D:/BACL/Vision_Selfie_Score/application-dev.properties #"file:///D:/BACL/Vision_Selfie_Score/application-dev.properties"

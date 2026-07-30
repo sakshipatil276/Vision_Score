@@ -63,8 +63,8 @@ public class LivePictureScoreScheduler {
     private static final Pattern REQUEST_PATTERN =
             Pattern.compile("Request\\s*(\\{.*?\\})", Pattern.DOTALL);
 
-    private static final String DEV_BASE_PATH =
-            "D:/BACL/inhouse-project/Selfie-Score/selfie-docs";
+//    private static final String DEV_BASE_PATH =
+//            "D:/BACL/inhouse-project/Selfie-Score/selfie-docs";
 
     private static final String LIVE_PICTURE_SCHEDULAR = "LIVE_PICTURE_SCHEDULER";
     private static final String VISION_SCORE_SCHEDULAR = "VISION_SCORE_SCHEDULAR";
@@ -93,7 +93,7 @@ public class LivePictureScoreScheduler {
         log.info("LivePictureScoreScheduler initialized - enabled={}, batchSize={}", enabled, batchSize);
     }
 
-    @Scheduled(cron = "0 */1 * * * *")
+    @Scheduled(cron = "${scheduler.live-picture.cron}")
     public void processNextBatch() throws IOException {
 
         if (!enabled) {
@@ -137,7 +137,6 @@ public class LivePictureScoreScheduler {
 
     private void processRecord(String record) {
 
-        log.info("Record : {}", record);
         TrustingSocialSelfieScoreAudit tsAudit = new TrustingSocialSelfieScoreAudit();
 
         try {
@@ -194,7 +193,6 @@ public class LivePictureScoreScheduler {
         String fileContent = Files.readString(filePath);
 
         Matcher matcher = REQUEST_PATTERN.matcher(fileContent);
-        System.out.println("matcher"+matcher);
         if (!matcher.find()) {
             return null;
         }
@@ -205,7 +203,7 @@ public class LivePictureScoreScheduler {
     }
 
 
-    @Scheduled(cron = "0 */1 * * * *")
+    @Scheduled(cron = "${scheduler.vision-score.cron}")
     private void schedularForTheVisionScore() {
         if (!isSelfieScoreCronEnabled) {
             log.debug("Selfie score cron Scheduler disabled, skipping");
@@ -224,17 +222,14 @@ public class LivePictureScoreScheduler {
        String uid = record.getUId();
        try {
         String relativePath = record.getLivePicPath();
-
         if (relativePath == null || relativePath.isBlank()) {
             log.warn("Live pic path is empty for uid={}", uid);
             updateVisionScoreFailure(record, "Live pic path is empty", null,requestJson);
             return;
         }
 
-//        Path filePath = Path.of(DEV_BASE_PATH + relativePath);
+//        Path filePath = Path.of(base_path + relativePath);
         Path filePath = Path.of(relativePath);
-//        Path filePath = Path.of("D:\\LivePic\\26030013745_C-lndt_3de38a69c906463b82c9de0f2494222f-SFDC-1773032818245.json");
-
         if (!Files.exists(filePath)) {
             log.warn("Json file not found for uid={}", uid);
             updateVisionScoreFailure(record, "Json file not found", null,requestJson);

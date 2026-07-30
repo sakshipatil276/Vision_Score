@@ -18,7 +18,7 @@
     <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
       <!-- Daily rollover and max 100MB per file -->
       <cleanHistoryOnStart>true</cleanHistoryOnStart>
-      <fileNamePattern>${LOG_DIR}/application-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+      <fileNamePattern>${LOG_DIR}/vision_score_app-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
       <maxFileSize>200MB</maxFileSize> <!-- keep logs for 90 days -->
       <maxHistory>90</maxHistory> <!-- optional max total log size -->
       <totalSizeCap>10GB</totalSizeCap> <!-- cleanup on startup -->
@@ -30,7 +30,7 @@
       <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n%ex</pattern>
     </encoder>
 
-    <file>${LOG_DIR}/error.log</file>
+    <file>${LOG_DIR}/vision_score_error.log</file>
 
     <filter class="ch.qos.logback.classic.filter.LevelFilter">
       <level>ERROR</level>
