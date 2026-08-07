@@ -119,3 +119,4 @@ public class TrustingSocialSelfieScoreAudit {
 
     @Column(name = "vision_score_retry_count")
     private Integer visionScoreRetryCount = 0;}
+

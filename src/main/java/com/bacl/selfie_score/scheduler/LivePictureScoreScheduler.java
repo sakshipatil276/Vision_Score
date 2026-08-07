@@ -108,30 +108,38 @@ public class LivePictureScoreScheduler {
 
     private void processZoopRecords() {
 
-        List<String> records =
-                livePicJdbcRepository.fetchNextZoopLivePicBatch();
+        log.info("Starting Zoop record processing...");
+
+        List<String> records = livePicJdbcRepository.fetchNextZoopLivePicBatch();
 
         if (records.isEmpty()) {
+            log.info("No pending Zoop records found.");
             return;
         }
 
         log.info("Picked {} Zoop record(s).", records.size());
 
         records.forEach(this::processRecord);
+
+        log.info("Completed Zoop record processing.");
     }
 
     private void processHypervergeRecords() {
 
-        List<String> records =
-                livePicJdbcRepository.fetchNextHypervergeLivePicBatch();
+        log.info("Starting HyperVerge record processing...");
+
+        List<String> records = livePicJdbcRepository.fetchNextHypervergeLivePicBatch();
 
         if (records.isEmpty()) {
+            log.info("No pending HyperVerge records found.");
             return;
         }
 
         log.info("Picked {} HyperVerge record(s).", records.size());
 
         records.forEach(this::processRecord);
+
+        log.info("Completed HyperVerge record processing.");
     }
 
 
@@ -141,19 +149,26 @@ public class LivePictureScoreScheduler {
 
         try {
 
+            log.info("Received DB Record: {}", record);
+
             JsonNode root = objectMapper.readTree(record);
 
             String uid = root.path("uid").asText();
             Long livePicCompletedId = root.path("id").asLong();
+            String vendorName = root.path("vendor_name").asText();
+
+            log.info("Processing record - UID={}, ID={}, Vendor={}",
+                    uid, livePicCompletedId, vendorName);
+
             String livePicProcessedBy = root.path("req_for").asText();
             String kycType = root.path("kyc_type").asText();
-            String vendorName = root.path("vendor_name").asText();
-            String relativePath = root.path("zoop_resp_json_path").asText();
+            String relativePath = root.path("sfdc_req_resp_json_path").asText();
             String createdDateStr = root.path("created_date").asText();
+            String customer_type = root.path("customer_type").asText();
+            log.debug("Image Path: {}", relativePath);
+            log.debug("Customer type : {}", customer_type);
 
-            LocalDateTime livePicCompletedDate =
-                    LocalDateTime.parse(createdDateStr, DB_FORMATTER);
-
+            LocalDateTime livePicCompletedDate = parseDate(createdDateStr);
             tsAudit.setCreatedAt(LocalDateTime.now());
             tsAudit.setCreatedBy(LIVE_PICTURE_SCHEDULAR);
             tsAudit.setUId(uid);
@@ -162,29 +177,36 @@ public class LivePictureScoreScheduler {
             tsAudit.setKycType(kycType);
             tsAudit.setIsBillable("Y".equalsIgnoreCase(root.path("is_billable").asText()));
             tsAudit.setLivePicScore(root.path("match_score").asDouble());
-            tsAudit.setLivePicPath(root.path("zoop_resp_json_path").asText());
-            tsAudit.setLivePicPerformedAt(root.path("response_received_timestamp").asText());
+            tsAudit.setLivePicPath(relativePath);
             tsAudit.setLivePicDbJson(record);
             tsAudit.setLivePicJsonProcessed("P");
             tsAudit.setLivePicCompletedDate(livePicCompletedDate);
+            tsAudit.setCustomerType(customer_type);
 
-            if(vendorName.equalsIgnoreCase("ZOOP"))
+            if ("ZOOP".equalsIgnoreCase(vendorName)) {
                 tsAudit.setLivePicVendorEnum(LivePicVendorEnum.ZOOP);
-            else if(vendorName.equalsIgnoreCase("HYPERVERGE"))
+                tsAudit.setLivePicPerformedAt(root.path("response_received_timestamp").asText());
+            } else if ("HYPERVERGE".equalsIgnoreCase(vendorName)) {
                 tsAudit.setLivePicVendorEnum(LivePicVendorEnum.HYPERVERGE);
+                tsAudit.setLivePicPerformedAt(root.path("webhook_received_timestamp").asText());
+            }
+
+            log.info("Saving audit record for UID={}", uid);
 
             tsSelfieScoreAuditRepository.save(tsAudit);
 
+            log.info("Successfully processed UID={}, Vendor={}", uid, vendorName);
 
         } catch (Exception ex) {
 
+            log.error("Error while processing record: {}", record, ex);
+
             tsAudit.setLivePicJsonProcessed("E");
             tsAudit.setLivePicJsonProcessedError(ex.getMessage());
-            log.error("FULL EXCEPTION STACK:", ex);
 
             tsSelfieScoreAuditRepository.save(tsAudit);
 
-            log.error("Failed to process record : {}", record, ex);
+            log.error("Failed to save processed record. Error={}", ex.getMessage(), ex);
         }
     }
 
@@ -371,6 +393,19 @@ public class LivePictureScoreScheduler {
     private String now() {
         return ZonedDateTime.now(IST).format(FMT);
     }
+    private LocalDateTime parseDate(String date) {
 
+        try {
+            return LocalDateTime.parse(
+                    date,
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSSSSS")
+            );
+        } catch (Exception e) {
+            return LocalDateTime.parse(
+                    date,
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            );
+        }
+    }
 
 }

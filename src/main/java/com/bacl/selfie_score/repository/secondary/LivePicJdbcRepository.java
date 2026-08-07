@@ -13,7 +13,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSetMetaData;
+import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Repository
@@ -47,7 +50,7 @@ public class LivePicJdbcRepository {
         Optional<TrustingSocialSelfieScoreAudit> lastRecord =
                 tsAuditRepository.findTopByLivePicVendorEnumOrderByLivePicCompletedIdDesc(
                         LivePicVendorEnum.ZOOP);
-
+        log.info("Last record found in table before fetching for zoop",lastRecord);
         Long livePicCompletedId;
 
         if (lastRecord.isPresent()) {
@@ -55,14 +58,18 @@ public class LivePicJdbcRepository {
         } else {
             livePicCompletedId = qbsIdZoop.longValue();
         }
+        log.info("live pic completed id for zoop {}",livePicCompletedId);
 
-        return fetchRecords(zoopLivePicQuery, livePicCompletedId, batchSize);
+        LocalDateTime date = LocalDate.now().minusDays(1).atTime(23, 59, 59);
+        log.info("Last date {}",date);
+        return fetchRecords(zoopLivePicQuery, livePicCompletedId, date, batchSize);
     }
 
     public List<String> fetchNextHypervergeLivePicBatch() {
         Optional<TrustingSocialSelfieScoreAudit> lastRecord =
                 tsAuditRepository.findTopByLivePicVendorEnumOrderByLivePicCompletedIdDesc(
                         LivePicVendorEnum.HYPERVERGE);
+        log.info("Last record found in table before fetching for hyperverge",lastRecord);
 
         Long livePicCompletedId;
 
@@ -71,16 +78,25 @@ public class LivePicJdbcRepository {
         } else {
             livePicCompletedId = qbsIdHyperverge.longValue();
         }
-        return fetchRecords(hvLivePicQuery, livePicCompletedId, batchSize);
+        log.info("live pic completed id for hyperverge {} ",livePicCompletedId);
+        LocalDateTime date = LocalDate.now().minusDays(1).atTime(23, 59, 59);
+        log.info("last date {} " , date);
+        return fetchRecords(hvLivePicQuery, livePicCompletedId, date, batchSize);
     }
 
-    private List<String> fetchRecords(String sqlQuery, Long livePicCompletedId, Integer batchSize) {
-
+    private List<String> fetchRecords(  String sqlQuery,
+                                        Long livePicCompletedId,
+                                        LocalDateTime date,
+                                        Integer batchSize) {
+        log.info("Executing SQL:\n{}", sqlQuery);
+        log.info("Parameters -> livePicCompletedId={}, batchSize={}",
+                livePicCompletedId, batchSize);
         return jdbcTemplate.query(
                 sqlQuery,
                 ps -> {
                     ps.setLong(1, livePicCompletedId);
-                    ps.setInt(2, batchSize);
+                    ps.setTimestamp(2, Timestamp.valueOf(date));
+                    ps.setInt(3, batchSize);
                 },
                 (rs, rowNum) -> {
 
