@@ -74,29 +74,6 @@ public class TrustingSocialSelfieScoreAudit {
     @Column(name = "live_pic_vendor")
     private LivePicVendorEnum livePicVendorEnum; //ZOOP. HYPERVERGE
 
-//    @Column(name = "image_id", length = 255)
-//    private String imageId;
-//
-//    @JdbcTypeCode(SqlTypes.JSON)
-//    @Column(name = "image_id_request_json", columnDefinition = "LONGTEXT")
-//    private String imageIdRequestJson;
-//
-//    @JdbcTypeCode(SqlTypes.JSON)
-//    @Column(name = "image_id_response_json", columnDefinition = "LONGTEXT")
-//    private String imageIdResponseJson;
-//
-//    @Column(name = "image_id_error", columnDefinition = "LONGTEXT")
-//    private String imageIdError;
-//
-//    @Column(name = "image_id_request_at")
-//    private LocalDateTime imageIdRequestAt;
-//
-//    @Column(name = "image_id_response_at")
-//    private LocalDateTime imageIdResponseAt;
-//
-//    @Column(name = "image_id_processed")
-//    private String imageIdProcessed; //C, P, E
-
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "vision_score_request_json", columnDefinition = "LONGTEXT")
     private String visionScoreRequestJson;
@@ -118,5 +95,6 @@ public class TrustingSocialSelfieScoreAudit {
     private String visionScoreError;
 
     @Column(name = "vision_score_retry_count")
-    private Integer visionScoreRetryCount = 0;}
+    private Integer visionScoreRetryCount = 0;
+}
 
